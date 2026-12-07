@@ -16,9 +16,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProviderPageController {
 
     private final StudioListingService listingService;
+    private final BookingService bookingService;
 
-    public ProviderPageController(StudioListingService listingService) {
+    public ProviderPageController(StudioListingService listingService,
+                                  BookingService bookingService) {
         this.listingService = listingService;
+        this.bookingService = bookingService;
     }
 
     // PROVIDER DASHBOARD
@@ -164,6 +167,60 @@ public class ProviderPageController {
                     model.addAttribute("error",
                             "Listing not found. Please enter a valid Listing ID.");
                     return "listing-not-found";
+                });
+    }
+
+    // MANAGE BOOKINGS PAGE
+    @GetMapping("/bookings")
+    public String showProviderBookings(
+            @RequestParam(required = false) Long providerId,
+            Model model) {
+
+        model.addAttribute("providerId", providerId);
+
+        if (providerId != null) {
+            model.addAttribute("bookings",
+                    bookingService.getBookingsByProvider(providerId));
+        }
+
+        return "provider-bookings";
+    }
+
+    // UPDATE BOOKING STATUS
+    @PostMapping("/bookings/{id}/status")
+    public String updateBookingStatus(
+            @PathVariable Long id,
+            @RequestParam Long providerId,
+            @RequestParam String status,
+            RedirectAttributes redirectAttributes) {
+
+        if (!status.equals("CONFIRMED")
+                && !status.equals("CANCELLED")) {
+
+            redirectAttributes.addFlashAttribute("error",
+                    "Invalid booking status.");
+
+            return "redirect:/provider/bookings?providerId=" + providerId;
+        }
+
+        return bookingService.getBookingById(id)
+                .filter(booking -> booking.getProvider() != null
+                        && providerId.equals(
+                                booking.getProvider().getProviderId()))
+                .flatMap(booking -> bookingService.updateBookingStatus(id, status))
+                .map(updatedBooking -> {
+                    redirectAttributes.addFlashAttribute("success",
+                            "Booking status updated successfully!");
+
+                    return "redirect:/provider/bookings?providerId="
+                            + providerId;
+                })
+                .orElseGet(() -> {
+                    redirectAttributes.addFlashAttribute("error",
+                            "Booking not found for this provider.");
+
+                    return "redirect:/provider/bookings?providerId="
+                            + providerId;
                 });
     }
 }
