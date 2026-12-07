@@ -1,10 +1,10 @@
 # Requirements – Studio Share
 
-**Project Name:** Studio Share  
-**Team:** Caleb James, Clay Hyka  
-**Course:** CSC 340  
-**Version:** 1.0  
-**Date:** 2026-09-16  
+**Project Name:** Studio Share
+**Team:** Caleb James, Clay Hyka
+**Course:** CSC 340
+**Version:** 1.1
+**Date:** 2026-12-06
 
 ---
 
@@ -40,37 +40,65 @@
 
 ### 2.2 Provider Stories
 
-- **US-1 — Earn income from creative spaces**  
-  _Story:_ As a provider, I want to list my creative spaces so that I can create more income.  
+- **US-1 — Earn income from creative spaces**
+  _Story:_ As a provider, I want to list my creative spaces so that I can create more income.
+
   _Acceptance:_
 
   ```gherkin
   Scenario: Provider lists a creative space
     Given I am logged in as a provider
-    When I create a listing for an available creative space
-    Then the listing should be saved and available for renters to view
+    When I enter the space name, description, location,
+         price per hour, capacity, and image URL
+    And I submit valid listing information
+    Then the listing should be saved in the database
+    And the listing should be available for renters to view
   ```
 
-- **US-2 — Edit a listing**  
-  _Story:_ As a space owner, I want to be able to edit listings in case any mistakes are made.  
+- **US-2 — Edit a listing**
+  _Story:_ As a space owner, I want to be able to edit listings in case any mistakes are made.
+
   _Acceptance:_
 
   ```gherkin
   Scenario: Provider edits an existing listing
     Given I am logged in as a provider and have an existing listing
-    When I edit the listing information
-    Then the updated information should be saved and displayed
+    When I select a listing to edit
+    And I update the listing information
+    And I save the changes
+    Then the updated information should be saved in the database
+    And the updated listing should be displayed
   ```
 
-- **US-3 — Manage bookings**  
-  _Story:_ As a provider, I want to view and manage bookings for my creative spaces so that I can keep track of reservations.  
+- **US-3 — Manage bookings**
+  _Story:_ As a provider, I want to view and manage bookings for my creative spaces so that I can keep track of reservations.
+
   _Acceptance:_
 
   ```gherkin
-  Scenario: Provider views and manages bookings
+  Scenario: Provider views bookings
     Given I am logged in as a provider and have an active listing
     When I view the bookings for my creative space
-    Then I should be able to see the reservation details and manage the booking
+    Then I should be able to see the reservation details
+    And I should be able to see the current booking status
+  ```
+
+  ```gherkin
+  Scenario: Provider confirms a booking
+    Given I am logged in as a provider
+    And I have a pending booking for my creative space
+    When I confirm the booking
+    Then the booking status should change to CONFIRMED
+    And the updated status should be saved in the database
+  ```
+
+  ```gherkin
+  Scenario: Provider cancels a booking
+    Given I am logged in as a provider
+    And I have a pending booking for my creative space
+    When I cancel the booking
+    Then the booking status should change to CANCELLED
+    And the updated status should be saved in the database
   ```
 
 ---
@@ -86,7 +114,7 @@
 
 ## 5. Milestones (course-aligned)
 
-- **M1 Requirements** — This SRS document and user stories opend as issues
+- **M1 Requirements** — This SRS document and user stories opened as issues.
 - **M2 High-fidelity prototype** — Core customer and provider flows fully interactive.
 - **M3 Design** — Architecture, schema, and API outline.
 - **M4 Backend API** — Key endpoints and tests.

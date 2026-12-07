@@ -1,278 +1,194 @@
-## Customer API
 
-Implemented by Caleb James.
+# StudioShare Backend API
 
-Base URL for local testing: `http://localhost:8080`
+## Project Overview
 
-| Method | Endpoint | Purpose | Success | Errors |
-|---|---|---|---|---|
-| POST | `/api/customers` | Create a customer profile | 201 Created | 400 invalid input |
-| GET | `/api/customers` | Get all customers | 200 OK | — |
-| GET | `/api/customers/{id}` | Get a customer by ID | 200 OK | 404 not found |
-| PUT | `/api/customers/{id}` | Update a customer profile | 200 OK | 400 invalid input; 404 not found |
-| DELETE | `/api/customers/{id}` | Delete a customer | 204 No Content | 404 not found |
-| GET | `/api/bookings?customerId={id}` | Get bookings for a customer | 200 OK | — |
+StudioShare is a web application that allows providers to list creative spaces and manage bookings.
 
-It returns an empty array when no bookings match the customer ID.
+The backend is developed using Spring Boot, Java, Spring Data JPA, and Neon PostgreSQL.
 
-### Create Customer
+The application uses the Model-View-Controller (MVC) architecture to separate application data, user interfaces, and request handling.
 
-Send a POST request to `/api/customers` with this JSON body:
+## MVC Architecture
 
-```json
-{
-  "firstName": "Caleb",
-  "lastName": "James",
-  "email": "caleb@example.com",
-  "phone": "3365550100",
-  "profileImageUrl": ""
-}
-```
+### Model
 
-The server generates the customer ID and timestamps. First name, last name, and email are required. Email must have a valid format.
+The Model represents application data and database interactions.
 
-### Update Customer
+- `Provider.java` - Represents a space provider.
+- `Service.java` - Represents a creative space listing.
+- `Booking.java` - Represents a booking for a creative space.
+- `ProviderRepository.java` - Accesses provider records.
+- `ServiceRepository.java` - Accesses studio listings.
+- `BookingRepository.java` - Accesses booking records.
 
-Send a PUT request to `/api/customers/{id}` with this JSON body:
+### View
 
-```json
-{
-  "firstName": "Caleb",
-  "lastName": "James",
-  "email": "caleb@example.com",
-  "phone": "3365550199",
-  "profileImageUrl": ""
-}
-```
+FreeMarker templates provide the Provider user interface.
 
-### Customer Booking History
+- `provider-dashboard.ftlh` - Provider dashboard.
+- `provider-listings.ftlh` - Displays studio listings.
+- `create-listing.ftlh` - Form for creating listings.
+- `edit-listing.ftlh` - Form for editing listings.
+- `listing-not-found.ftlh` - Displays an error when a listing cannot be found.
+- `provider-bookings.ftlh` - Displays bookings and allows status updates.
 
-Send a GET request to:
+### Controller
 
-```text
-/api/bookings?customerId=1
-```
+Controllers handle requests from the user interface and API clients.
 
-Each matching booking includes its status, start and end times, total price, studio listing, and provider.
+- `ProviderPageController.java` - Handles Provider webpage requests.
+- `ProviderController.java` - Handles Provider API requests.
+- `ServiceController.java` - Handles studio listing API requests.
+- `BookingController.java` - Handles booking API requests.
 
-Cancellation through `DELETE /api/bookings/{id}` changes the booking status to `CANCELLED` and retains the booking in the customer's history.
+### Service Layer
 
-### Manual Verification
+Service classes contain application logic and communicate with repositories.
 
-Tested locally using Bruno and a Neon PostgreSQL development database:
-
-- Created a customer: 201 Created.
-- Retrieved and updated a customer: 200 OK.
-- Retrieved a missing customer: 404 Not Found.
-- Submitted an invalid customer: 400 Bad Request.
-- Deleted a test customer: 204 No Content; subsequent retrieval returned 404.
-- Retrieved customer 1's booking with studio and provider details.
-- Queried a customer ID with no matching bookings and received an empty array.
-- Cancelled a booking and verified its status changed to CANCELLED.
-- Restarted the app and verified the cancelled booking remained available.
-
-
+- `ProviderService.java` - Provider operations.
+- `StudioListingService.java` - Listing creation and modification.
+- `BookingService.java` - Booking retrieval, creation, and status updates.
 
 ---
 
-## Provider, Studio Listing, and Booking APIs
+## Provider Use Cases and MVC Mapping
 
-Implemented by Clay Hyka.
+### US-1: Create Studio Listing
 
-Live backend URL: https://f26-team14-backend.onrender.com
+**Purpose:** Allow providers to create creative space listings.
 
+**Model:**
+- `Service.java`
+- `Provider.java`
+- `ServiceRepository.java`
+- `ProviderRepository.java`
 
+**View:**
+- `create-listing.ftlh`
+- `provider-dashboard.ftlh`
 
-### Provider API
+**Controller:**
+- `ProviderPageController.java`
 
-Implemented by Clay Hyka.
+**Service:**
+- `StudioListingService.java`
 
-| Method | Endpoint | Use Case / Purpose | Success Status | Implemented By |
-|---|---|---|---|---|
-| POST | `/api/providers` | Create a provider profile | 201 Created | Clay Hyka |
-| GET | `/api/providers` | View all providers | 200 OK | Clay Hyka |
-| GET | `/api/providers/{id}` | View a provider profile | 200 OK | Clay Hyka |
-| PUT | `/api/providers/{id}` | Update a provider profile | 200 OK | Clay Hyka |
-| DELETE | `/api/providers/{id}` | Delete a provider profile | 204 No Content | Clay Hyka |
+**Implementation:**
 
-#### Create Provider — POST /api/providers
+1. The provider opens the Create Listing webpage.
+2. The provider enters listing information.
+3. `ProviderPageController` validates the submitted fields.
+4. `StudioListingService` creates the listing.
+5. The repository saves the listing in Neon PostgreSQL.
 
-Example JSON request:
+### US-2: Edit Studio Listing
 
-{
-  "firstName": "John",
-  "lastName": "Smith",
-  "email": "john.smith@example.com",
-  "phone": "3365551234",
-  "bio": "Studio owner offering creative spaces.",
-  "profileImageUrl": "https://example.com/profile.jpg",
-  "isActive": true
-}
+**Purpose:** Allow providers to modify existing creative space listings.
 
-#### Update Provider — PUT /api/providers/{id}
+**Model:**
+- `Service.java`
+- `ServiceRepository.java`
 
-Example JSON request:
+**View:**
+- `provider-listings.ftlh`
+- `edit-listing.ftlh`
+- `listing-not-found.ftlh`
 
-{
-  "firstName": "John",
-  "lastName": "Smith",
-  "email": "john.updated@example.com",
-  "phone": "3365559999",
-  "bio": "Experienced studio owner offering photography spaces.",
-  "profileImageUrl": "https://example.com/profile.jpg",
-  "isActive": true
-}
+**Controller:**
+- `ProviderPageController.java`
 
+**Service:**
+- `StudioListingService.java`
 
-### Studio Listing API
+**Implementation:**
 
-Implemented by Clay Hyka.
+1. The provider opens the My Listings webpage.
+2. The provider selects an existing listing.
+3. The application displays the Edit Listing form.
+4. The provider updates listing information.
+5. `ProviderPageController` validates the changes.
+6. `StudioListingService` saves the updated listing.
+7. The changes are stored in Neon PostgreSQL.
 
-| Method | Endpoint | Use Case / Purpose | Success Status | Implemented By |
-|---|---|---|---|---|
-| POST | `/api/services` | Create a studio listing | 201 Created | Clay Hyka |
-| GET | `/api/services` | View available studio listings | 200 OK | Clay Hyka |
-| GET | `/api/services/{id}` | View a specific studio listing | 200 OK | Clay Hyka |
-| PUT | `/api/services/{id}` | Update a studio listing | 200 OK | Clay Hyka |
-| DELETE | `/api/services/{id}` | Delete a studio listing | 204 No Content | Clay Hyka |
+### US-3: Manage Bookings
 
-#### Create Studio Listing — POST /api/services
+**Purpose:** Allow providers to view and manage bookings for creative spaces.
 
-Example JSON request:
+**Model:**
+- `Booking.java`
+- `BookingRepository.java`
+- `Provider.java`
+- `Service.java`
 
-```json
-{
-  "title": "Downtown Photography Studio",
-  "description": "Creative studio space available for photography and video shoots.",
-  "location": "Greensboro, NC",
-  "pricePerHour": 75.00,
-  "capacity": 10,
-  "imageUrl": "https://example.com/studio.jpg",
-  "isActive": true,
-  "provider": {
-    "providerId": 1
-  }
-}
-```
+**View:**
+- `provider-dashboard.ftlh`
+- `provider-bookings.ftlh`
 
-#### Update Studio Listing — PUT /api/services/{id}
+**Controller:**
+- `ProviderPageController.java`
+- `BookingController.java`
 
-Example JSON request:
+**Service:**
+- `BookingService.java`
 
-```json
-{
-  "title": "Updated Downtown Photography Studio",
-  "description": "Renovated studio space for photography and video shoots.",
-  "location": "Greensboro, NC",
-  "pricePerHour": 85.00,
-  "capacity": 12,
-  "imageUrl": "https://example.com/studio.jpg",
-  "isActive": true,
-  "provider": {
-    "providerId": 1
-  }
-}
-```
+**Implementation:**
 
+1. The provider opens Manage Bookings from the dashboard.
+2. The provider enters a Provider ID to retrieve bookings.
+3. The application displays booking details and statuses.
+4. The provider selects Confirm Booking or Cancel Booking.
+5. The controller processes the status update.
+6. `BookingService` updates the booking status.
+7. `BookingRepository` saves the change in Neon PostgreSQL.
 
-### Booking API
+---
 
-Implemented by Clay Hyka, with customer booking history functionality added by Caleb James.
+## Booking API Endpoints
 
-| Method | Endpoint | Use Case / Purpose | Success Status | Implemented By |
-|---|---|---|---|---|
-| POST | `/api/bookings` | Create a studio booking | 201 Created | Clay Hyka |
-| GET | `/api/bookings` | View bookings | 200 OK | Clay Hyka |
-| GET | `/api/bookings/{id}` | View a specific booking | 200 OK | Clay Hyka |
-| GET | `/api/bookings?customerId={id}` | View a customer's booking history | 200 OK | Caleb James |
-| DELETE | `/api/bookings/{id}` | Cancel a booking by changing its status to CANCELLED | 204 No Content | Clay Hyka / Caleb James |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/bookings` | Retrieve bookings, optionally filtered by provider or service |
+| GET | `/api/bookings/{id}` | Retrieve a booking by ID |
+| POST | `/api/bookings` | Create a booking |
+| PUT | `/api/bookings/{id}/status` | Update a booking's status |
+| DELETE | `/api/bookings/{id}` | Cancel a booking |
 
-#### Create Booking — POST /api/bookings
+## Testing
 
-Example JSON request:
+The booking API was tested using Bruno.
 
-{
-  "service": {
-    "serviceId": 1
-  },
-  "provider": {
-    "providerId": 1
-  },
-  "customerId": 1,
-  "startTime": "2026-10-26T10:00:00",
-  "endTime": "2026-10-26T12:00:00",
-  "totalPrice": 170.00
-}
+Provider functionality was tested through the StudioShare webpages and verified using Neon PostgreSQL.
 
-#### Customer Booking History — GET /api/bookings?customerId=1
+### Verified Booking Tests
 
-Returns bookings associated with the specified customer. An empty array is returned when no bookings match.
+- Retrieved bookings associated with Provider ID 1.
+- Created Booking #3 with status PENDING.
+- Updated Booking #3 to CONFIRMED.
+- Verified Booking #3's status in Neon PostgreSQL.
+- Created Booking #4 with status PENDING.
+- Updated Booking #4 to CANCELLED.
+- Verified Booking #4's status in Neon PostgreSQL.
 
-#### Cancel Booking — DELETE /api/bookings/{id}
+## Database
 
-Changes the booking status to CANCELLED while retaining the booking in the customer's history.
+StudioShare uses Neon PostgreSQL for persistent data storage.
 
+Main database tables include:
 
+- `providers`
+- `services`
+- `bookings`
+- `customers`
 
-## UML Class Diagram
+The backend communicates with the database through Spring Data JPA repositories.
 
-The following diagram shows the main entities and relationships in the Studio Share backend.
+## Note on Access Control
 
-```mermaid
-classDiagram
-    class Customer {
-        -Long customerId
-        -String firstName
-        -String lastName
-        -String email
-        -String phone
-        -String profileImageUrl
-        -LocalDateTime createdAt
-        -LocalDateTime updatedAt
-    }
+The current Provider booking page uses a manually entered Provider ID to retrieve bookings.
 
-    class Provider {
-        -Long providerId
-        -String firstName
-        -String lastName
-        -String email
-        -String phone
-        -String bio
-        -String profileImageUrl
-        -Boolean isActive
-        -LocalDateTime createdAt
-        -LocalDateTime updatedAt
-    }
+Authentication and provider-specific authorization must be verified separately against the SRS security requirements before the system can be considered fully compliant.
 
-    class Service {
-        -Long serviceId
-        -Provider provider
-        -String title
-        -String description
-        -String location
-        -BigDecimal pricePerHour
-        -Integer capacity
-        -String imageUrl
-        -Boolean isActive
-        -LocalDateTime createdAt
-        -LocalDateTime updatedAt
-    }
+## Customer Implementation
 
-    class Booking {
-        -Long bookingId
-        -Service service
-        -Provider provider
-        -Long customerId
-        -LocalDateTime startTime
-        -LocalDateTime endTime
-        -String status
-        -BigDecimal totalPrice
-        -LocalDateTime createdAt
-        -LocalDateTime updatedAt
-    }
-
-    Provider "1" --> "0..*" Service : owns
-    Provider "1" --> "0..*" Booking : receives
-    Service "1" --> "0..*" Booking : booked through
-    Customer "1" ..> "0..*" Booking : customerId reference
-```
+Customer use-case MVC mappings are maintained by the team member responsible for the Customer functionality and should be added after final integration verification.
