@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -26,29 +25,20 @@ public class BookingController {
         this.service = service;
     }
 
-    // Get all bookings or filter by customer, provider, or service
     @GetMapping
     public ResponseEntity<List<Booking>> getAllBookings(
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) Long providerId,
-            @RequestParam(required = false) Long serviceId) {
-
-        if (customerId != null) {
-            return ResponseEntity.ok(
-                    service.getBookingsByCustomer(customerId));
-        }
-
-        if (providerId != null) {
-            return ResponseEntity.ok(
-                    service.getBookingsByProvider(providerId));
-        }
-
-        if (serviceId != null) {
-            return ResponseEntity.ok(
-                    service.getBookingsByService(serviceId));
-        }
-
-        return ResponseEntity.ok(service.getAllBookings());
+            @RequestParam(required = false) Long serviceId,
+            @org.springframework.web.bind.annotation.SessionAttribute(name = "customerId", required = false) Long customer,
+            @org.springframework.web.bind.annotation.SessionAttribute(name = "providerId", required = false) Long provider) {
+        List<Booking> records = customer != null
+                ? service.getBookingsByCustomer(customer) : service.getBookingsByProvider(provider);
+        return ResponseEntity.ok(records.stream()
+                .filter(item -> customerId == null || customerId.equals(item.getCustomerId()))
+                .filter(item -> providerId == null || providerId.equals(item.getProvider().getProviderId()))
+                .filter(item -> serviceId == null || serviceId.equals(item.getService().getServiceId()))
+                .toList());
     }
 
     // Get booking by ID
@@ -64,9 +54,19 @@ public class BookingController {
     // Create a new booking
     @PostMapping
     public ResponseEntity<Booking> createBooking(
-            @Valid @RequestBody Booking booking) {
-
-        Booking savedBooking = service.createBooking(booking);
+            @RequestBody Booking booking,
+            @org.springframework.web.bind.annotation.SessionAttribute Long customerId) {
+        if (booking.getService() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        Booking savedBooking;
+        try {
+            savedBooking = service.createCustomerBooking(
+                    booking.getService().getServiceId(), customerId, booking.getStartTime(), booking.getEndTime());
+        } catch (IllegalArgumentException exception) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(savedBooking);
@@ -76,22 +76,26 @@ public class BookingController {
     @PutMapping("/{id}/status")
     public ResponseEntity<Booking> updateBookingStatus(
             @PathVariable Long id,
-            @RequestParam String status) {
-
-        return service.updateBookingStatus(id, status)
-                .map(ResponseEntity::ok)
+            @RequestParam String status,
+            @org.springframework.web.bind.annotation.SessionAttribute Long providerId) {
+        changeStatus(id, providerId, status);
+        return service.getBookingById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Cancel a booking
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancelBooking(
-            @PathVariable Long id) {
-
-        if (!service.cancelBooking(id)) {
-            return ResponseEntity.notFound().build();
-        }
-
+            @PathVariable Long id, @org.springframework.web.bind.annotation.SessionAttribute Long providerId) {
+        changeStatus(id, providerId, "CANCELLED");
         return ResponseEntity.noContent().build();
+    }
+
+    private void changeStatus(Long id, Long providerId, String status) {
+        try {
+            service.changeProviderBooking(providerId, id, status);
+        } catch (IllegalArgumentException exception) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
     }
 }

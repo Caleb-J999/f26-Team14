@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -16,12 +17,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProviderPageController {
 
     private final StudioListingService listingService;
-    private final BookingService bookingService;
 
-    public ProviderPageController(StudioListingService listingService,
-                                  BookingService bookingService) {
+    public ProviderPageController(StudioListingService listingService) {
         this.listingService = listingService;
-        this.bookingService = bookingService;
     }
 
     // PROVIDER DASHBOARD
@@ -32,8 +30,8 @@ public class ProviderPageController {
 
     // MY LISTINGS PAGE
     @GetMapping("/listings")
-    public String showProviderListings(Model model) {
-        model.addAttribute("listings", listingService.getAllServices());
+    public String showProviderListings(@SessionAttribute Long providerId, Model model) {
+        model.addAttribute("listings", listingService.getProviderServices(providerId));
         return "provider-listings";
     }
 
@@ -46,19 +44,20 @@ public class ProviderPageController {
     // CREATE LISTING FORM SUBMISSION
     @PostMapping("/listings/create")
     public String createListing(
-            @RequestParam Long providerId,
+            @SessionAttribute Long providerId,
             @RequestParam String title,
             @RequestParam String description,
             @RequestParam(required = false) String location,
+            @RequestParam(defaultValue = "") String spaceType,
             @RequestParam BigDecimal pricePerHour,
             @RequestParam(required = false) Integer capacity,
             @RequestParam(required = false) String imageUrl,
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        if (title.isBlank() || description.isBlank()) {
+        if (title.isBlank() || description.isBlank() || spaceType.length() > 255) {
             model.addAttribute("error",
-                    "Space name and description are required.");
+                    "Enter a space name and description, and keep the space type within 255 characters.");
             return "create-listing";
         }
 
@@ -78,6 +77,7 @@ public class ProviderPageController {
         listing.setTitle(title);
         listing.setDescription(description);
         listing.setLocation(location);
+        listing.setSpaceType(spaceType.strip());
         listing.setPricePerHour(pricePerHour);
         listing.setCapacity(capacity);
         listing.setImageUrl(imageUrl);
@@ -99,9 +99,10 @@ public class ProviderPageController {
     @GetMapping("/listings/{id}/edit")
     public String showEditListingPage(
             @PathVariable Long id,
+            @SessionAttribute Long providerId,
             Model model) {
 
-        return listingService.getServiceById(id)
+        return listingService.getOwnedService(id, providerId)
                 .map(listing -> {
                     model.addAttribute("listing", listing);
                     return "edit-listing";
@@ -117,9 +118,11 @@ public class ProviderPageController {
     @PostMapping("/listings/{id}/edit")
     public String updateListing(
             @PathVariable Long id,
+            @SessionAttribute Long providerId,
             @RequestParam String title,
             @RequestParam String description,
             @RequestParam(required = false) String location,
+            @RequestParam(defaultValue = "") String spaceType,
             @RequestParam BigDecimal pricePerHour,
             @RequestParam(required = false) Integer capacity,
             @RequestParam(required = false) String imageUrl,
@@ -132,13 +135,14 @@ public class ProviderPageController {
         updatedListing.setTitle(title);
         updatedListing.setDescription(description);
         updatedListing.setLocation(location);
+        updatedListing.setSpaceType(spaceType.strip());
         updatedListing.setPricePerHour(pricePerHour);
         updatedListing.setCapacity(capacity);
         updatedListing.setImageUrl(imageUrl);
 
-        if (title.isBlank() || description.isBlank()) {
+        if (title.isBlank() || description.isBlank() || spaceType.length() > 255) {
             model.addAttribute("error",
-                    "Space name and description are required.");
+                    "Enter a space name and description, and keep the space type within 255 characters.");
             model.addAttribute("listing", updatedListing);
             return "edit-listing";
         }
@@ -157,7 +161,8 @@ public class ProviderPageController {
             return "edit-listing";
         }
 
-        return listingService.updateService(id, updatedListing)
+        return listingService.getOwnedService(id, providerId)
+                .flatMap(listing -> listingService.updateService(id, updatedListing))
                 .map(savedListing -> {
                     redirectAttributes.addFlashAttribute(
                             "success", "Listing updated successfully!");
@@ -167,60 +172,6 @@ public class ProviderPageController {
                     model.addAttribute("error",
                             "Listing not found. Please enter a valid Listing ID.");
                     return "listing-not-found";
-                });
-    }
-
-    // MANAGE BOOKINGS PAGE
-    @GetMapping("/bookings")
-    public String showProviderBookings(
-            @RequestParam(required = false) Long providerId,
-            Model model) {
-
-        model.addAttribute("providerId", providerId);
-
-        if (providerId != null) {
-            model.addAttribute("bookings",
-                    bookingService.getBookingsByProvider(providerId));
-        }
-
-        return "provider-bookings";
-    }
-
-    // UPDATE BOOKING STATUS
-    @PostMapping("/bookings/{id}/status")
-    public String updateBookingStatus(
-            @PathVariable Long id,
-            @RequestParam Long providerId,
-            @RequestParam String status,
-            RedirectAttributes redirectAttributes) {
-
-        if (!status.equals("CONFIRMED")
-                && !status.equals("CANCELLED")) {
-
-            redirectAttributes.addFlashAttribute("error",
-                    "Invalid booking status.");
-
-            return "redirect:/provider/bookings?providerId=" + providerId;
-        }
-
-        return bookingService.getBookingById(id)
-                .filter(booking -> booking.getProvider() != null
-                        && providerId.equals(
-                                booking.getProvider().getProviderId()))
-                .flatMap(booking -> bookingService.updateBookingStatus(id, status))
-                .map(updatedBooking -> {
-                    redirectAttributes.addFlashAttribute("success",
-                            "Booking status updated successfully!");
-
-                    return "redirect:/provider/bookings?providerId="
-                            + providerId;
-                })
-                .orElseGet(() -> {
-                    redirectAttributes.addFlashAttribute("error",
-                            "Booking not found for this provider.");
-
-                    return "redirect:/provider/bookings?providerId="
-                            + providerId;
                 });
     }
 }

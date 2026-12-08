@@ -21,6 +21,15 @@ public class StudioListingService {
         return repository.findAll();
     }
 
+    public List<Service> getProviderServices(Long providerId) {
+        return repository.findByProvider_ProviderId(providerId);
+    }
+
+    public Optional<Service> getOwnedService(Long id, Long providerId) {
+        return getServiceById(id)
+                .filter(listing -> listing.getProvider().getProviderId().equals(providerId));
+    }
+
     public Optional<Service> getServiceById(Long id) {
         return repository.findById(id);
     }
@@ -40,6 +49,7 @@ public class StudioListingService {
             service.setTitle(updatedService.getTitle());
             service.setDescription(updatedService.getDescription());
             service.setLocation(updatedService.getLocation());
+            service.setSpaceType(updatedService.getSpaceType());
             service.setPricePerHour(updatedService.getPricePerHour());
             service.setCapacity(updatedService.getCapacity());
             service.setImageUrl(updatedService.getImageUrl());

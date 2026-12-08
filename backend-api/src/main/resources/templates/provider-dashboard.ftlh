@@ -104,7 +104,10 @@
             <a href="/provider/dashboard">Home</a>
             <a href="/provider/listings">My Listings</a>
             <a href="/provider/listings/create">List Your Space</a>
-            <a href="/provider/bookings">Manage Bookings</a>
+            <a href="/provider/profile">Profile</a>
+            <a href="/provider/bookings">Bookings</a>
+            <a href="/provider/reviews">Reviews</a>
+            <a href="/provider/statistics">Statistics</a>
         </nav>
     </header>
 
@@ -135,20 +138,14 @@
                 </a>
             </div>
 
-            <div class="card">
-                <h3>Manage Bookings</h3>
-                <p>View bookings for your creative spaces and update booking statuses.</p>
-                <a class="button" href="/provider/bookings">
-                    Manage Bookings
-                </a>
-            </div>
-
         </div>
 
     </main>
 
     <footer>
         <p>StudioShare - Find your space, create your vision.</p>
+        <form action="/logout" method="post">
+            <input type="hidden" name="formToken" value="${formToken}"><button type="submit">Log Out</button></form>
     </footer>
 
 </body>

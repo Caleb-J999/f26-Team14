@@ -21,12 +21,14 @@ public class ServiceController {
 
     @GetMapping
     public ResponseEntity<List<Service>> getAllServices() {
-        return ResponseEntity.ok(service.getAllServices());
+        return ResponseEntity.ok(service.getAllServices().stream()
+                .filter(listing -> Boolean.TRUE.equals(listing.getIsActive())).toList());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Service> getServiceById(@PathVariable Long id) {
         return service.getServiceById(id)
+                .filter(listing -> Boolean.TRUE.equals(listing.getIsActive()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

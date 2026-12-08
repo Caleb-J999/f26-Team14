@@ -146,6 +146,7 @@
 
         <form action="/provider/listings/${listing.serviceId?c}/edit"
               method="post">
+            <input type="hidden" name="formToken" value="${formToken}">
 
             <label for="space-name">Space Name</label>
             <input
@@ -155,6 +156,9 @@
                 value="${listing.title}"
                 required
             >
+
+            <label for="spaceType">Space Type</label>
+            <input name="spaceType" id="spaceType" maxlength="255" value="${listing.spaceType!''}">
 
             <label for="location">Location</label>
             <input

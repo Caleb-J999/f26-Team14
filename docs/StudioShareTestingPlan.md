@@ -1,261 +1,67 @@
 # StudioShare Testing Plan
 
-**Project Name:** StudioShare
-**Version:** 1.0
-**Date:** 2026-12-06
-**Team:** Caleb James, Clay Hyka
-**Course:** CSC 340
-**Purpose:** Requirements testing plan for the StudioShare application.
+**Team** — Caleb James and Clay Hyka
 
----
+**Version** — 1.0
 
-## Actors
+**Purpose** — Verify the customer and provider requirements through the browser and confirm that changes persist in PostgreSQL.
 
-- **Provider P:** A space owner who creates and edits creative space listings and manages bookings.
-- **Customer C:** A renter who searches for and books creative spaces.
-- **Service S:** A creative space listing offered by a Provider.
+## Actors and test data
 
----
+| Label | Test data |
+| --- | --- |
+| P1 | Provider who owns the test recording studio |
+| P2 | A different provider with a different listing |
+| C1 | Customer who reserves the recording studio |
+| C2 | A different customer who can read public reviews |
+| S1 | A recording studio in Greensboro at $40.00 per hour |
+| B1 | C1's one-hour reservation of S1 |
+| R1 | C1's five-star review of B1 |
 
-## Use Cases
+Use a dedicated PostgreSQL database or Neon branch. Pick an unused email per account and a future two-hour availability window. Use a separate browser session for each actor. For the completed reservation tests, allow B1's end time to pass or use a separate test fixture with a past confirmed reservation. Keep booking and review identifiers from the test run.
 
-### 1. Provider: US-1 — Create Studio Listing
+## Use cases
 
-1. Provider P1 opens the StudioShare Provider Dashboard.
-2. P1 selects Create Listing.
-3. P1 enters the studio title, description, location, price per hour, capacity, and image URL.
-4. P1 submits the listing information.
-5. The application validates the entered information.
-6. The new listing is saved in Neon PostgreSQL.
-7. P1 views the created listing through the application's listing functionality.
+| Case | Steps | Expected outcome |
+| --- | --- | --- |
+| C-01 · Create and edit a customer profile | Register C1, sign in, open **My Profile**, update the phone number, save, and sign in again. Attempt to register another customer with C1's email. | C1 can sign in and the edited phone number persists. The duplicate registration shows an error. |
+| C-02 · Customer US-1, browse and search active listings | After P-02, browse spaces. Search by Greensboro, the recording studio type, and the date with availability. Repeat with a date without availability and a nonexistent title. Open S1's details and availability. | The matching active listing shows its saved details, hourly price, and availability. An unmatched query shows an empty state. |
+| C-03 · Customer US-2 and US-3, book a time slot and view history | As C1, reserve one hour inside S1's window. Open **My Bookings**. Try submitting an overlapping interval as C2 and an interval outside the window. | B1 is pending with a $40.00 total and remains visible to C1 after refresh. Both invalid reservations show an error and create no additional booking. |
+| C-04 · Customer US-4, view reviews, and submit a review | After P-03 completes B1, submit a five-star review through **My Bookings**. Open S1's details as C2. Attempt another review for B1 and check a pending booking. | The review remains publicly visible after refresh. B1 accepts one review, and pending bookings provide no review form. |
+| P-01 · Create, edit, and remove a provider profile | Register and sign in as P1. Edit the bio and reopen the page. At the end of the scenarios, remove P1's profile, then try signing in and browsing S1 as C2. | The bio persists. Removal signs P1 out, disables subsequent logins, and hides S1 from customers while existing reservation history remains. |
+| P-02 · Provider US-1 and US-2, create and edit a listing and add availability | As P1, create S1, edit its description, then use **Availability** to add a future two-hour window. Try an overlapping window. Browse as C1. | S1 and its edited description appear to customers. The saved window is available for booking. The overlapping window is rejected. |
+| P-03 · Provider US-3, manage reservations | Open **Bookings** as P1 after C-03. Confirm B1. Once its end time passes, mark it completed. For separate pending reservations, exercise Reject and, after confirming one, Cancel. | The dashboard shows bookings for P1's listings. C1 sees each saved status in **My Bookings**. Rejected and cancelled slots can be booked again if their window is still open. |
+| P-04 · Reply to a review | Open **Reviews** as P1. Save a reply to R1. As C2, revisit S1's details. | The original rating and comment remain visible with the provider's reply after refresh. |
+| P-05 · View customer statistics | As P1, open **Statistics** after completing B1 and receiving R1. Compare the figures against the provider's test data. Sign in as P2 and repeat. | Counts reflect the signed-in provider's reservations, unique customers, completions, and reviews. With only R1, P1's average is 5.0/5. P2's figures exclude P1's records. |
 
-**Expected Outcome:** The creative space listing is successfully created and stored in the database.
+## Cross-cutting tests
 
-### 2. Provider: US-2 — Edit Studio Listing
+| Requirement | Steps | Expected outcome |
+| --- | --- | --- |
+| Performance | With representative test listings and availability, use the browser Network panel to measure 10 normal requests each for Browse Spaces and the booking availability page. Record the request times and test conditions. | The listing and availability pages load within the SRS target of 3 seconds under normal use. |
+| Persistence | Verify saved profiles, listing edits, B1, R1, and the reply. Restart the app against the same test database, sign in again, and check each result. | Saved changes survive app restart and remain visible to the appropriate actors. |
+| Access and privacy | As C2, attempt to access C1's booking data and the provider dashboard. As P2, try opening S1's provider edit/availability pages and changing B1. Check that the public listing JSON omits contact information. | Private routes require the correct signed-in role and ownership. Requests leave other actors' records unchanged. |
+| Form validation | Submit a missing title, an invalid price, a reversed booking interval, and an out-of-range review rating. Check a nonexistent listing. | The UI explains the invalid input or missing listing. Invalid requests leave stored data unchanged. |
+| Usability | Ask a first-time customer to create a profile, find S1, and reserve a time. Ask a new provider to create a listing and add availability. Observe where either needs help. | Each user reaches the confirmation and can find the saved result using the browser navigation. Record time and any issues observed. |
 
-1. Provider P1 opens the Provider Dashboard.
-2. P1 selects My Listings.
-3. P1 selects an existing studio listing.
-4. P1 opens the Edit Listing page.
-5. P1 changes the studio information, such as the title, description, price, or capacity.
-6. P1 selects Save Changes.
-7. The application updates the listing in Neon PostgreSQL.
-8. P1 views the updated listing information.
+Record the result, date, environment, tester, and any issue link for each case during the test run.
 
-**Expected Outcome:** The listing changes are successfully saved and displayed.
+## Run the demonstration
 
-### 3. Provider: US-3 — View and Manage Bookings
+1. Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` for a PostgreSQL test database. A complete JDBC URL can carry the username and password. The app also accepts the existing `DATABASE_URL`, `DB_USERNAME`, and `DB_PASSWORD` settings. Use a dedicated Neon branch if your team is using Neon.
+2. Start the app from `backend-api` with JDK 25 using `mvnw.cmd spring-boot:run` on Windows or `bash mvnw spring-boot:run` on macOS or Linux.
+3. Open `http://localhost:8080`. Follow **Provider Dashboard** to create a provider account, list a space, and add availability. Create a customer account in another browser session and reserve that listing.
+4. Use a past confirmed reservation on the test database when demonstrating review submission. Providers can mark confirmed reservations completed once their scheduled end times pass.
 
-1. Provider P1 opens the Provider Dashboard.
-2. P1 selects Manage Bookings.
-3. P1 enters Provider ID 1.
-4. P1 selects View Bookings.
-5. The application retrieves the bookings associated with Provider ID 1.
-6. P1 views booking information, including the studio, customer ID, reservation dates, total price, and booking status.
-7. P1 selects a pending booking.
-8. P1 updates the booking status using the available booking-management options.
+Provider profile removal deactivates the account and its listings while retaining reservation history. Older provider rows created before password-based sign-in may need credentials provisioned by the team. For a fresh demo, use the provider sign-up page.
 
-**Expected Outcome:** The provider can retrieve booking details and update booking statuses. Changes are saved in Neon PostgreSQL.
+## Verification performed
 
-**Verified Test — Confirm Booking:**
+On December 5, 2026, a local PostgreSQL smoke test exercised both role sign-ups, profile edits, listing creation and editing, search by location/type/date, provider availability, reservation price and overlap checks, customer booking history, provider confirmation and completion, customer reviews, provider replies and statistics, cross-account access checks, and profile deactivation. The scheduled end time was moved into the past on the disposable database to exercise completion. Performance measurements under representative load and observed usability sessions remain unverified.
 
-1. Create Booking #3 through the Bruno booking API.
-2. Verify the initial booking status is PENDING.
-3. Open the Provider Manage Bookings webpage.
-4. Select Confirm Booking for Booking #3.
-5. Submit the status update.
-6. Open the Neon PostgreSQL SQL Editor.
-7. Retrieve Booking #3 and verify its status.
 
-**Actual Result:** Booking #3 was successfully updated from PENDING to CONFIRMED.
+- **Neon booking and confirmation — PASS.** Booking #4 for customer #7 showed `CONFIRMED` in StudioShare and in Neon's `Primary` branch (`neondb`). The reservation times matched.
 
-**Test Status:** PASSED
+### Earlier provider milestone results
 
-**Verified Test — Cancel Booking:**
-
-1. Create Booking #4 through the Bruno booking API.
-2. Verify the initial booking status is PENDING.
-3. Open the Provider Manage Bookings webpage.
-4. Select Cancel Booking for Booking #4.
-5. Submit the status update.
-6. Open the Neon PostgreSQL SQL Editor.
-7. Retrieve Booking #4 and verify its status.
-
-**Actual Result:** Booking #4 was successfully updated from PENDING to CANCELLED.
-
-**Test Status:** PASSED
-
-### 4. Customer — Register and Manage Profile
-
-**Responsible Team Member:** Customer implementation
-
-1. [Add the Customer registration scenario based on the final implemented functionality.]
-2. [Add the Customer profile-management steps.]
-3. [Verify that the Customer information is saved and retrieved.]
-
-**Expected Outcome:** Customer information is correctly saved and retrieved.
-
-**Test Status:** Pending Customer implementation verification.
-
-### 5. Customer — Browse Creative Spaces
-
-**Responsible Team Member:** Customer implementation
-
-1. [Add the steps for accessing available creative spaces.]
-2. [Add the implemented search or browsing functionality.]
-3. [Verify that the Customer can view available creative spaces.]
-
-**Expected Outcome:** The Customer can view creative spaces available through StudioShare.
-
-**Test Status:** Pending Customer implementation verification.
-
-### 6. Customer — Book a Creative Space
-
-**Responsible Team Member:** Customer implementation
-
-1. [Add the implemented Customer booking workflow.]
-2. [Identify how the Customer selects a creative space and reservation time.]
-3. [Describe how the booking is submitted.]
-4. [Verify that the reservation is saved in the database.]
-
-**Expected Outcome:** The Customer can create a booking that is stored in Neon PostgreSQL.
-
-**Test Status:** Pending Customer implementation verification.
-
----
-
-## CROSS-CUTTING TEST SCENARIOS (Non-Functional Requirements)
-
-### Performance Requirements
-
-**Scenario P1: Creative Space Listings Load Within 3 Seconds**
-
-- **Setup:** StudioShare Spring Boot application is running under normal conditions.
-
-- **Steps:**
-  1. Open the webpage that displays available creative spaces.
-  2. Measure the time required to load the listings.
-  3. Repeat the test under normal application use.
-
-- **Expected Outcome:** Creative space listings load within 3 seconds.
-
-- **Test Status:** Not yet measured.
-
-**Scenario P2: Available Time Slots Load Within 3 Seconds**
-
-- **Setup:** StudioShare is running with creative space and availability information.
-
-- **Steps:**
-  1. Open a creative space listing.
-  2. Request its available time slots.
-  3. Measure the response time.
-  4. Repeat the test under normal application use.
-
-- **Expected Outcome:** Available time slots load within 3 seconds.
-
-- **Test Status:** Not yet measured.
-
-### Security & Privacy Requirements
-
-**Scenario S1: Provider Access Control**
-
-- **Setup:** A Provider and Customer account exist.
-
-- **Steps:**
-  1. Access the StudioShare application using a Customer account.
-  2. Attempt to access Provider-only functionality.
-  3. Attempt to view or modify Provider booking information.
-  4. Observe whether the application restricts access.
-
-- **Expected Outcome:**
-  - Customers cannot access or modify another user's Provider information.
-  - Provider-specific functionality is restricted to authorized users.
-  - Unauthorized changes are not saved.
-
-- **Test Status:** Not yet verified.
-
-**Scenario S2: Provider Booking Ownership**
-
-- **Setup:** Two providers have separate creative space listings and bookings.
-
-- **Steps:**
-  1. Access the Provider booking-management functionality.
-  2. Attempt to view bookings belonging to another provider.
-  3. Attempt to modify a booking belonging to another provider.
-  4. Observe whether the application prevents unauthorized access.
-
-- **Expected Outcome:**
-  - Providers can access only their authorized booking information.
-  - Providers cannot modify bookings belonging to other providers.
-  - Unauthorized booking updates are rejected.
-
-- **Test Status:** Not yet verified.
-
-### Usability Requirements
-
-**Scenario U1: Provider Creates a Studio Listing**
-
-- **Setup:** StudioShare is running, and the Provider Dashboard is accessible.
-
-- **Steps:**
-  1. Open the Provider Dashboard.
-  2. Select Create Listing.
-  3. Enter the required studio information.
-  4. Submit the listing.
-  5. Verify that the application displays a success message.
-  6. Verify that the new listing can be retrieved.
-
-- **Expected Outcome:** The Provider can create a listing using clear and understandable steps.
-
-- **Test Status:** Core creation workflow tested previously; formal usability observation pending.
-
-**Scenario U2: Provider Manages a Booking**
-
-- **Setup:** Provider P1 has an existing pending booking.
-
-- **Steps:**
-  1. Open the Provider Dashboard.
-  2. Select Manage Bookings.
-  3. Enter the Provider ID.
-  4. View the available bookings.
-  5. Select a booking status.
-  6. Submit the update.
-  7. Confirm that the application displays the updated status.
-
-- **Expected Outcome:** The Provider can view bookings and manage reservation statuses through an understandable interface.
-
-- **Test Status:** Functional workflow PASSED; formal usability observation pending.
-
----
-
-## Test Summary
-
-| Test | Result |
-|---|---|
-| Create Studio Listing | Previously tested |
-| Edit Studio Listing | Previously tested |
-| View Provider Bookings | PASSED |
-| Confirm Booking #3 | PASSED |
-| Cancel Booking #4 | PASSED |
-| Verify Booking #3 in PostgreSQL | PASSED |
-| Verify Booking #4 in PostgreSQL | PASSED |
-| Customer Use Cases | Pending partner verification |
-| Performance Requirements | Pending measurement |
-| Security and Privacy Requirements | Pending verification |
-| Usability Requirements | Functional checks completed; formal review pending |
-
----
-
-## Final Notes
-
-StudioShare uses Spring Boot, Java, FreeMarker, Spring Data JPA, and Neon PostgreSQL.
-
-Bruno was used to test the backend booking API. The Provider webpages were used to demonstrate listing and booking-management functionality.
-
-Booking status changes were verified directly in Neon PostgreSQL.
-
-The Customer scenarios must be completed and verified by the team member responsible for Customer functionality.
-
-The security requirements involving authentication, account ownership, and role-based access control must also be checked before the final presentation.
-
----
+The provider milestone recorded successful listing creation and editing, viewing provider bookings, confirming a reservation, and cancelling a reservation. The team verified both status changes in PostgreSQL. These checks were recorded before the signed-in provider workflow was integrated. Follow the current scenarios above to retest with provider accounts.

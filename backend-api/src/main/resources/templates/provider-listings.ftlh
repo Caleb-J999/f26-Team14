@@ -136,6 +136,7 @@
                        href="/provider/listings/${listing.serviceId?c}/edit">
                         Edit Listing
                     </a>
+                    <a href="/provider/listings/${listing.serviceId?c}/availability">Availability</a>
 
                 </div>
 

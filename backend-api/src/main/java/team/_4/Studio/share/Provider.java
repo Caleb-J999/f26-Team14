@@ -31,6 +31,8 @@ public class Provider {
     @Column(unique = true)
     private String email;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String passwordHash;
     private String phone;
     private String bio;
     private String profileImageUrl;
@@ -71,6 +73,14 @@ public class Provider {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public String getPhone() {

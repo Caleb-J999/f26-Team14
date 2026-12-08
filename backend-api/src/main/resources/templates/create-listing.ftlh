@@ -155,15 +155,8 @@
         </#if>
 
         <form action="/provider/listings/create" method="post">
+            <input type="hidden" name="formToken" value="${formToken}">
 
-            <label for="providerId">Provider ID</label>
-            <input
-                type="number"
-                id="providerId"
-                name="providerId"
-                min="1"
-                required
-            >
 
             <label for="title">Space Name</label>
             <input
@@ -173,6 +166,9 @@
                 placeholder="Example: Downtown Recording Studio"
                 required
             >
+
+            <label for="spaceType">Space Type</label>
+            <input name="spaceType" id="spaceType" maxlength="255">
 
             <label for="location">Location</label>
             <input

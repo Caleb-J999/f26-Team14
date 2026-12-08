@@ -40,8 +40,9 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<Customer> getAllCustomers() {
-        return customerService.getAllCustomers();
+    public List<Customer> getAllCustomers(
+            @org.springframework.web.bind.annotation.SessionAttribute Long customerId) {
+        return List.of(customerService.getCustomerById(customerId));
     }
 
     @GetMapping("/{id}")
@@ -54,7 +55,8 @@ public class CustomerController {
             @PathVariable("id") Long id,
             @Valid @RequestBody Customer customer) {
 
-        return customerService.updateCustomer(id, customer);
+        customerService.updateProfile(id, customer);
+        return customerService.getCustomerById(id);
     }
 
     @DeleteMapping("/{id}")
