@@ -18,6 +18,7 @@ public class Service {
 
     @ManyToOne
     @JoinColumn(name = "provider_id", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"email", "phone", "passwordHash"})
     private Provider provider;
 
     @NotBlank
@@ -27,6 +28,7 @@ public class Service {
     private String description;
 
     private String location;
+    private String spaceType;
 
     @NotNull
     private BigDecimal pricePerHour;
@@ -78,6 +80,14 @@ public class Service {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public String getSpaceType() {
+        return spaceType;
+    }
+
+    public void setSpaceType(String spaceType) {
+        this.spaceType = spaceType;
     }
 
     public BigDecimal getPricePerHour() {

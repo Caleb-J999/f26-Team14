@@ -26,8 +26,9 @@ public class ProviderController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Provider>> getAllProviders() {
-        return ResponseEntity.ok(service.getAllProviders());
+    public ResponseEntity<List<Provider>> getAllProviders(
+            @org.springframework.web.bind.annotation.SessionAttribute Long providerId) {
+        return ResponseEntity.ok(service.getProviderById(providerId).stream().toList());
     }
 
     @GetMapping("/{id}")
@@ -48,6 +49,7 @@ public class ProviderController {
     public ResponseEntity<Provider> updateProvider(
             @PathVariable Long id,
             @Valid @RequestBody Provider provider) {
+        provider.setIsActive(true);
         return service.updateProvider(id, provider)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
