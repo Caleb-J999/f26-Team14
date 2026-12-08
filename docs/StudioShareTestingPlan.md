@@ -48,7 +48,7 @@ Record the result, date, environment, tester, and any issue link for each case d
 
 ## Run the demonstration
 
-1. Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` for a PostgreSQL test database. Use a dedicated Neon branch if your team is using Neon.
+1. Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` for a PostgreSQL test database. A complete JDBC URL can carry the username and password. The app also accepts the existing `DATABASE_URL`, `DB_USERNAME`, and `DB_PASSWORD` settings. Use a dedicated Neon branch if your team is using Neon.
 2. Start the app from `backend-api` with JDK 25 using `mvnw.cmd spring-boot:run` on Windows or `bash mvnw spring-boot:run` on macOS or Linux.
 3. Open `http://localhost:8080`. Follow **Provider Dashboard** to create a provider account, list a space, and add availability. Create a customer account in another browser session and reserve that listing.
 4. Use a past confirmed reservation on the test database when demonstrating review submission. Providers can mark confirmed reservations completed once their scheduled end times pass.
@@ -57,7 +57,11 @@ Provider profile removal deactivates the account and its listings while retainin
 
 ## Verification performed
 
-On December 5, 2026, a local PostgreSQL smoke test exercised both role sign-ups, profile edits, listing creation and editing, search by location/type/date, provider availability, reservation price and overlap checks, customer booking history, provider confirmation and completion, customer reviews, provider replies and statistics, cross-account access checks, and profile deactivation. The scheduled end time was moved into the past on the disposable database to exercise completion. Deployment to the team's Neon environment, performance measurements under representative load, and observed usability sessions remain unverified.
+On December 5, 2026, a local PostgreSQL smoke test exercised both role sign-ups, profile edits, listing creation and editing, search by location/type/date, provider availability, reservation price and overlap checks, customer booking history, provider confirmation and completion, customer reviews, provider replies and statistics, cross-account access checks, and profile deactivation. The scheduled end time was moved into the past on the disposable database to exercise completion. Performance measurements under representative load and observed usability sessions remain unverified.
 
 
 - **Neon booking and confirmation — PASS.** Booking #4 for customer #7 showed `CONFIRMED` in StudioShare and in Neon's `Primary` branch (`neondb`). The reservation times matched.
+
+### Earlier provider milestone results
+
+The provider milestone recorded successful listing creation and editing, viewing provider bookings, confirming a reservation, and cancelling a reservation. The team verified both status changes in PostgreSQL. These checks were recorded before the signed-in provider workflow was integrated. Follow the current scenarios above to retest with provider accounts.
