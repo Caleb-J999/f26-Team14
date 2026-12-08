@@ -65,3 +65,29 @@ On December 5, 2026, a local PostgreSQL smoke test exercised both role sign-ups,
 ### Earlier provider milestone results
 
 The provider milestone recorded successful listing creation and editing, viewing provider bookings, confirming a reservation, and cancelling a reservation. The team verified both status changes in PostgreSQL. These checks were recorded before the signed-in provider workflow was integrated. Follow the current scenarios above to retest with provider accounts.
+
+## Final End-to-End Integration Test
+
+**Test Date:** December 8, 2026
+
+**Actors:** Provider and Customer
+
+**Test Scenario:** Verify that a Provider can create a listing, offer availability, receive a Customer booking, and confirm the reservation.
+
+**Test Steps:**
+1. Register and log in as a Provider.
+2. Create StudioShare Test Studio.
+3. Verify the listing appears under My Listings.
+4. Add availability for December 10, 2026, from 10:00 AM to 12:00 PM.
+5. Log in as a Customer and locate StudioShare Test Studio.
+6. Verify that the available time slot appears.
+7. Submit a booking for the offered time.
+8. Log back in as the Provider.
+9. Verify Booking #5 appears with status PENDING.
+10. Confirm Booking #5.
+
+**Expected Result:** The booking is saved, appears in the Provider's bookings, and changes from PENDING to CONFIRMED.
+
+**Actual Result:** Booking #5 was successfully created for Customer #2, with a total price of $150.00. The Provider received the booking and successfully changed its status to CONFIRMED.
+
+**Test Status:** PASSED
